@@ -1,0 +1,11 @@
+/* Agent Supervision: only what this screen needs beyond the shared system. */
+.about-list { list-style: revert; padding-inline-start: 1.25em; display: grid; gap: var(--space-1); }
+.intro { display: grid; gap: var(--space-2); flex: 1 1 20rem; }
+.intro h1 { max-inline-size: 26ch; }
+.intro p { color: var(--text-secondary); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-4); }
+.grid > li { align-content: start; }
+.agent { display: grid; gap: var(--space-3); align-items: center; }
+.agent > .j-btn { justify-self: start; }
+.agent__doing { color: var(--text-secondary); }
+@media (min-width: 60rem) { .agent { grid-template-columns: minmax(0, 1.3fr) 13rem minmax(0, 1fr) 13rem; } .agent > .j-btn { justify-self: end; } }
