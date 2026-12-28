@@ -2,6 +2,39 @@
 
 Notable changes to Agent Supervision. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-27
+
+The first full version.
+
+### Added
+
+- A queue sorted by when an answer is needed, with one request open beside it on a wide screen.
+- A page for each agent, with its limits, open requests and recent work.
+- Roles: a refill goes to a prescriber, who approves it or sends it back.
+- A check that compares a dose with the medicine list, and blocks approval when they differ.
+- “Done by hand”, which closes a request with a line about what was done.
+- A history to search and filter.
+- A handover that the next supervisor reads item by item before taking the shift.
+
+### Changed
+
+- Restarting an agent now needs a line about what was fixed, and the second person can say no.
+- A request that’s sent back stays open until someone has done it.
+- The made-up shift has five requests, up from two.
+
+### Fixed
+
+- A double-click can no longer answer for the second person.
+- An old Undo no longer stays on screen after a newer decision.
+
+### Known limits
+
+- The agents, requests and times are written in advance. Nothing is running or being sent.
+- There’s no sign-in. “You”, “Dana” and “Dr. Osei” are only names, and you play all three.
+- Nothing is saved. Reloading the page starts the morning again.
+- People who supervise AI agents haven’t tested it, so the claim that it’s safer is still a hope.
+- Automated accessibility checks pass, but nobody has gone through it with a screen reader yet.
+
 ## [0.1.0] - 2026-12-27
 
 The first release, a proof of concept.

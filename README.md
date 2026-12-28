@@ -2,36 +2,43 @@
 
 # Agent Supervision
 
-A proof of concept: one screen where a person can see what AI agents are doing, approve what matters, and stop them.
+One person looks after four AI agents for a shift: answers what they ask, stops them when something looks wrong, and hands the open work to the next person.
 
-**[Try it](https://j2project.github.io/agent-supervision-console/)** · [Technical specification](docs/technical-specification.md) · [Release notes](docs/releases/0.1.0.md)
+**[Try it](https://j2project.github.io/agent-supervision-console/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.0.0.md)
 
-![Requests waiting for a yes, above a list of what each agent is doing](docs/images/console.png)
+![Five requests, soonest first, beside the one that is open with its record](docs/images/waiting.png)
 
 > Demonstration with made-up data. Not for clinical use.
 
 ## The problem
 
-When several AI agents work at once, nobody can watch them all. Someone still has to answer for what they do, and that person needs to know two things quickly: what is waiting for me, and how do I stop this?
+When several AI agents work at once, nobody can watch them all. Someone still has to answer for what they do. That person needs to know three things: what is waiting for me, how do I stop this, and what does the next person have to know?
 
 ## What I designed
 
-Requests that need a yes sit at the top, each with its effect and the record behind it. Below them, every agent shows how far it may go by itself and what it’s doing now.
+Requests are sorted by when an answer is needed. Each one shows the exact words that will go out, what the record says, and whether a yes can be taken back. Code compares a dose with the medicine list and says when they differ. It can’t catch everything, and one of the five requests is there to prove it: the letter reads well, and the front desk note says it isn’t true.
 
-Anyone can stop an agent. Starting it again takes two people. If an approval can’t be undone, the screen says so first, and afterwards it says who can still stop it. When an agent is stopped, its requests say what someone now has to handle by hand.
+Anyone can stop an agent. Starting it again takes two people, and the second one is told what was fixed and may say no. When an agent stops, its requests don’t disappear. They become work for a person, and they stay on the list until someone writes down what was done.
+
+At the end of the shift, code writes the handover from what is still open. The next supervisor ticks each item before they can take over. If anything changes in the meantime, it has to be offered again.
+
+![The handover, where the next supervisor ticks each open item before taking the shift](docs/images/handover-being-read.png)
 
 ## See it in two minutes
 
-1. Approve the refill. It can’t be undone here, and the message says who to call.
-2. Stop **Letter drafts**, then try to approve its letter.
-3. Ask to restart it. You’ll need Dana.
+1. Read all five requests before you approve anything. Two of them are wrong, and code catches only one.
+2. Stop **Letter drafts**, then try to start it again. You’ll need Dana.
+3. Open **Handover**, offer the shift, and see what Dana has to read first.
+4. Search the **History** for “Owen”.
 
 ## What this shows
 
 | Skill | Where to look |
 |---|---|
-| Control that matches the risk | Stopping is easy, and restarting takes a second person |
-| Fast work from a shared system | One screen, made almost entirely from [the component library](https://github.com/j2project/healthcare-ai-components) |
+| Control that matches the risk | Stopping takes one person, and restarting takes two. A double-click can’t answer for both. See `e2e/flow.spec.ts` |
+| Knowing what code can’t know | A dose is compared with the record, and a false letter is left for a person to notice |
+| Work that can’t get lost | A request closes only when it’s approved or someone says what they did. See `test/domain.test.ts` |
+| A handover people take in | The list comes from the current state, and each item is ticked by the person taking over |
 
 ## Run it
 
@@ -46,9 +53,11 @@ npm run dev
 
 ## Limits
 
-- This is one screen, made to test an idea. The agents are written in advance and nothing is running.
-- There’s no sign-in, so it can’t check that the person approving a refill is licensed to prescribe. “You” and “Dana” are only names.
-- People who supervise agents haven’t tested it.
+- The agents, requests and times are written in advance. Nothing is running or being sent.
+- There’s no sign-in. “You”, “Dana” and “Dr. Osei” are only names, and you play all three.
+- Nothing is saved. Reloading the page starts the morning again.
+- People who supervise AI agents haven’t tested it, so the claim that it’s safer is still a hope.
+- Automated accessibility checks pass, but nobody has gone through it with a screen reader yet.
 
 ## Related work
 
