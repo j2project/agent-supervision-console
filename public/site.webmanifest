@@ -1,7 +1,7 @@
 {
   "name": "Agent Supervision by j2pro",
   "short_name": "Agent Supervision",
-  "description": "One place to see what AI agents are doing, approve what matters and stop them.",
+  "description": "One person looks after four healthcare AI agents through a shift: answers them, stops them, and hands the open work to the next person.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

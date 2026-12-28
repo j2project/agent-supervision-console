@@ -1,9 +1,9 @@
 {
   "name": "agent-supervision-console",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "One place to see what healthcare AI agents are doing, approve what matters and stop them.",
+  "description": "One person looks after four healthcare AI agents through a shift: answers them, stops them, and hands the open work to the next person.",
   "author": "Julian Gutierrez (https://j2pro.net)",
   "license": "MIT",
   "scripts": {
