@@ -1,105 +1,114 @@
 import { useRef, useState } from 'react';
-import { Badge, Button, Evidence, Heading, More, Note, ReasonDialog, Shell, StateMessage, Trail, useKeepFocus, useNotify, usePageTitle } from './system';
-import type { IconName } from './system';
-import { START, agentOf, approve, askRestart, confirmRestart, held, sendBack, stop, stopAll, takeBack, waiting } from './domain';
-import type { Agent, Level, Request, State } from './domain';
+import type { MouseEvent } from 'react';
+import { Shell, useClearNotifications, useFreshPage, useKeepFocus, useNotify, usePageTitle, useRoute, useWide } from './system';
+import { agentOf, answerRestart, approve, askRestart, doneByHand, needsYou, offer, onDuty, pass, problem, sendBack, stop, stopAll, take, takeBack, unpass, withdraw } from './domain';
+import type { Person, Request, State } from './domain';
+import { START } from './shift';
+import { Waiting } from './Waiting';
+import { AgentPage, Agents } from './Agents';
+import { History } from './History';
+import { Handover } from './Handover';
+import { Dialogs } from './Dialogs';
+import type { Answers, Ask } from './Dialogs';
+import type { Moves } from './words';
 
-const LEVEL: Record<Level, { word: string; icon: IconName; tip: string }> = {
-  suggests: { word: 'Suggests', icon: 'edit', tip: 'It writes drafts. A person does the rest' },
-  asks: { word: 'Asks first', icon: 'consent', tip: 'It prepares the work and waits for a yes' },
-  acts: { word: 'Acts alone', icon: 'running', tip: 'It does this job without asking. You can stop it at any time' },
-};
-const STOP_REASONS = [{ key: 'It is doing the wrong thing', label: 'It is doing the wrong thing' }, { key: 'Its records look wrong', label: 'Its records look wrong' }, { key: 'Not sure, and it should wait', label: 'I’m not sure, and it should wait' }] as const;
-const BACK_REASONS = [{ key: 'Something is wrong', label: 'Something in it is wrong' }, { key: 'More information needed', label: 'I need more information' }, { key: 'A person should do this', label: 'A person should do this one' }] as const;
+/** The second half of a double-click can land beside a question that has only just opened. It mustn’t close it. */
+const sameClick = (e: MouseEvent) => { if (e.detail > 1 && e.target instanceof HTMLDialogElement) e.stopPropagation(); };
+const main = () => document.getElementById('main');
+/** Undo removes the button that was just pressed. The reader goes back to the request, or to the top of the page. */
+const afterUndo = () => requestAnimationFrame(() => (document.querySelector<HTMLElement>('.detail') ?? main())?.focus({ preventScroll: true }));
 
-type Ask = { kind: 'stop'; agent: Agent } | { kind: 'all' } | { kind: 'back'; request: Request };
-
-function Console() {
-  const [s, set] = useState<State>(START);
-  const [ask, setAsk] = useState<Ask | null>(null);
-  const notify = useNotify();
-  const open = waiting(s);
+function Console({ s, set, route }: { s: State; set: (change: (s: State) => State) => void; route: string }) {
+  // A question belongs to the page it was asked on. Going back in the browser closes it.
+  const [asked, setAsked] = useState<{ ask: Ask; on: string } | null>(null);
+  const ask = asked?.on === route ? asked.ask : null;
+  const [note, setNote] = useState('');
+  const [read, setRead] = useState<readonly string[]>([]);
+  const notify = useNotify(), clear = useClearNotifications();
   const area = useRef<HTMLDivElement>(null);
-  useKeepFocus(area);
-  const running = s.agents.filter((a) => a.status.is === 'running').length;
-  usePageTitle('Agent Supervision', running === 0 ? 'All stopped' : 'Needs you', open.length);
+  useKeepFocus(area, ['.detail', '[data-keep]']);
+  const [screen = '', id = ''] = route.split('/');
+  // On a wide screen a request opens beside the list, so moving between requests is not a new page.
+  const wide = useWide('64rem');
+  useFreshPage(wide && screen === 'request' ? '' : route);
+  const open = (a: Ask) => setAsked({ ask: a, on: route });
+  const close = () => setAsked(null);
+  const undo = (change: (s: State) => State) => () => { set(change); afterUndo(); };
+  const top = () => { window.scrollTo({ top: 0 }); main()?.focus({ preventScroll: true }); };
 
+  /** Old messages go first. An Undo for passing a refill on is no use once there is an answer. */
+  const settle = (r: Request, who: Person, next: (s: State) => State, text: string, undoable: boolean) => {
+    set(next); clear();
+    notify({ tone: undoable ? 'person' : 'supported', text, ...(undoable ? { undo: undo((x) => takeBack(x, r.id, who)) } : {}) });
+    if (screen === 'request') window.location.hash = '#/';
+  };
+  const moves: Moves = {
+    stop: (agent) => open({ kind: 'stop', agent }),
+    stopAll: () => open({ kind: 'all' }),
+    restart: (agent) => open({ kind: 'restart', agent }),
+    answerRestart: (agent) => open({ kind: 'agree', agent }),
+    approve: (r) => settle(r, 'You', (x) => approve(x, r.id, 'You'), r.after, r.undoUntil !== undefined && s.now < r.undoUntil),
+    back: (request) => open({ kind: 'back', request, who: 'You' }),
+    pass: (r) => { set((x) => pass(x, r.id, 'You', 'Dr. Osei')); clear(); notify({ tone: 'person', icon: 'send', text: problem(r) ? 'Dr. Osei has been asked which dose is right.' : 'Passed to Dr. Osei.', undo: undo((x) => unpass(x, r.id, 'You')) }); },
+    unpass: (r) => { set((x) => unpass(x, r.id, 'You')); clear(); notify({ tone: 'person', icon: 'undo', text: 'Taken back from Dr. Osei.' }); },
+    answer: (request) => open({ kind: 'answer', request }),
+    byHand: (request) => open({ kind: 'byHand', request }),
+    takeBack: (r) => { set((x) => takeBack(x, r.id, 'You')); clear(); notify({ tone: 'person', icon: 'undo', text: 'It’s back on your list.' }); },
+  };
   // Stops and restarts never offer Undo, because that would let one person restart an agent.
-  const change = (next: State, text: string, tone: 'person' | 'stopped' | 'supported' = 'person') => { set(next); notify({ tone, text }); };
-  const settle = (next: State, r: Request, text: string) => { set(next); notify({ tone: 'person', text, undo: () => set((now) => takeBack(now, r, 'You')) }); };
-  const ok = (r: Request) => {
-    const next = approve(s, r.id, 'You');
-    // An approval that can't be taken back must not offer Undo.
-    if (r.undoable) settle(next, r, 'Approved.'); else { set(next); notify({ tone: 'supported', text: 'Approved and sent. To stop it now, call the pharmacy.' }); }
+  const answers: Answers = {
+    close,
+    stop: (a, why) => { set((x) => (a ? stop(x, a.id, 'You', why) : stopAll(x, 'You', why))); notify({ tone: 'stopped', text: a ? `${a.name} is stopped.` : 'Every agent is stopped.' }); close(); },
+    restart: (a, fixed) => { set((x) => askRestart(x, a.id, 'You', fixed)); notify({ tone: 'person', text: 'Dana has been asked to agree.' }); close(); },
+    agree: (a, yes) => { set((x) => answerRestart(x, a.id, 'Dana', yes)); notify(yes ? { tone: 'supported', text: `Dana agreed. ${a.name} is running.` } : { tone: 'stopped', text: `Dana said not yet. ${a.name} stays stopped.` }); close(); },
+    back: (r, who, why) => { settle(r, who, (x) => sendBack(x, r.id, who, why), who === 'You' ? 'Sent back. It stays on your list until it’s done.' : `${who} sent it back. It’s on your list to finish.`, true); close(); },
+    approve: (r) => { settle(r, 'Dr. Osei', (x) => approve(x, r.id, 'Dr. Osei'), r.after, false); close(); },
+    toBack: (request) => open({ kind: 'back', request, who: 'Dr. Osei' }),
+    byHand: (r, text) => { settle(r, 'You', (x) => doneByHand(x, r.id, 'You', text), 'Closed, with what was done.', true); close(); },
   };
 
-  return (
-    <div className="stack stack--l" ref={area}>
-      <header className="row row--between">
-        <div className="intro"><h1>Know what your AI agents are doing, and stop them when you need to</h1><p>They ask here before anything that matters. You decide.</p></div>
-        <Button variant="danger" icon="stop" blocked={running === 0 && 'Every agent is already stopped'} tip="Asks for a reason, then stops every agent" onClick={() => setAsk({ kind: 'all' })}>Stop all</Button>
-      </header>
+  const agent = agentOf(s, id);
+  let page = <Lost />;
+  if (screen === '' || (screen === 'request' && s.requests.some((r) => r.id === id))) page = <Waiting s={s} moves={moves} picked={id} />;
+  else if (screen === 'agents') page = <Agents s={s} moves={moves} />;
+  else if (screen === 'agent' && agent) page = <AgentPage s={s} a={agent} moves={moves} />;
+  else if (screen === 'history' && (!id || agent)) page = <History key={id} s={s} agent={id} />;
+  else if (screen === 'handover') {
+    page = <Handover s={s} note={note} onNote={setNote} read={read} onRead={(i) => setRead((all) => (all.includes(i) ? all.filter((x) => x !== i) : [...all, i]))} moves={{
+      offer: () => { setRead([]); clear(); set((x) => offer(x, 'You', 'Dana', note)); notify({ tone: 'person', icon: 'handoff', text: 'Offered to Dana. You still have the shift.' }); top(); },
+      again: () => { clear(); set((x) => offer(withdraw(x, 'You'), 'You', 'Dana', note)); notify({ tone: 'person', icon: 'handoff', text: 'Offered again, with the list as it is now.' }); top(); },
+      withdraw: () => { clear(); set((x) => withdraw(x, 'You')); notify({ tone: 'person', icon: 'undo', text: 'Handover taken back. You have the shift.' }); top(); },
+      take: () => { clear(); set((x) => take(x, 'Dana', read)); window.scrollTo({ top: 0 }); },
+      restart: () => { clear(); setNote(''); setRead([]); set(() => START); window.location.hash = '#/'; },
+    }} />;
+  }
+  return <div ref={area} onClickCapture={sameClick}>{page}{ask && <Dialogs key={ask.kind} ask={ask} s={s} on={answers} />}</div>;
+}
 
-      <section className="stack" aria-labelledby="needs-h" data-keep tabIndex={-1}>
-        <Heading level={2} tile icon="yourTurn" tone="person" id="needs-h" sub={`${open.length} waiting`}>Needs you</Heading>
-        {s.requests.length === 0 && <div className="j-card"><StateMessage icon="supported" tone="supported" title="Nothing is waiting">When an agent needs a yes, it asks here.</StateMessage></div>}
-        <ul className="grid">
-          {s.requests.map((r) => {
-            const a = agentOf(s, r.agent);
-            const stopped = held(s, r);
-            return (
-              <li key={r.id} className="j-draft j-enter">
-                <div className="row row--between"><Badge tone="plain" icon={a?.icon ?? 'agents'}>{a?.name}</Badge>{!r.undoable && <Badge tone="check" tip="Once it is sent, only the pharmacy can stop it">Can’t be undone here</Badge>}</div>
-                <h3>{r.wants}</h3>
-                <p>{r.effect}</p>
-                <Evidence quote={`“${r.quote}”`} source={r.source} />
-                {stopped && <Note tone="check" icon="waiting">{r.ifHeld}</Note>}
-                <div className="row">
-                  <Button variant="primary" icon="check" blocked={stopped && 'This agent is stopped, so its request is on hold'} tip={r.effect} onClick={() => ok(r)}>Approve</Button>
-                  <Button icon="undo" tip="Returns it to the agent with your reason" onClick={() => setAsk({ kind: 'back', request: r })}>Send back</Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section className="stack" aria-labelledby="agents-h">
-        <Heading level={2} tile icon="agents" id="agents-h" sub={`${running} running`}>Agents</Heading>
-        <ul className="stack stack--s">
-          {s.agents.map((a) => (
-            <li key={a.id} className="j-card agent" data-keep tabIndex={-1}>
-              <Heading level={3} tile icon={a.icon} tone={a.status.is === 'stopped' ? 'stopped' : 'plain'} sub={a.job}>{a.name}</Heading>
-              <div className="row"><Badge tone="plain" icon={LEVEL[a.level].icon} tip={LEVEL[a.level].tip}>{LEVEL[a.level].word}</Badge>{a.status.is === 'stopped' && <Badge tone="stopped">Stopped</Badge>}</div>
-              {a.status.is === 'running'
-                ? <><p className="agent__doing small">{a.level !== 'asks' ? a.doing : s.requests.some((r) => r.agent === a.id) ? 'Waiting for you' : 'Nothing waiting'}</p><Button icon="stop" aria-label={`Stop ${a.name}`} tip="Asks for a reason, then stops this agent" onClick={() => setAsk({ kind: 'stop', agent: a })}>Stop</Button></>
-                : <><p className="agent__doing small">Stopped by {a.status.by.toLowerCase()}. {a.status.why}.{a.status.restartAskedBy && ' Waiting for Dana to agree.'}</p>
-                  {a.status.restartAskedBy
-                    ? <Button icon="coordinator" aria-label={`Answer as Dana: start ${a.name}`} tip="Plays the second person, who agrees to the restart" onClick={() => change(confirmRestart(s, a.id, 'Dana'), `Dana agreed. ${a.name} is running.`, 'supported')}>Answer as Dana</Button>
-                    : <Button icon="play" aria-label={`Ask to restart ${a.name}`} tip="A second person has to agree before it runs again" onClick={() => change(askRestart(s, a.id, 'You'), 'Dana has been asked to agree.')}>Ask to restart</Button>}</>}
-            </li>
-          ))}
-        </ul>
-        <Note tone="person" icon="team">One person can stop an agent. Starting it again takes two.</Note>
-      </section>
-
-      {s.log.length > 0 && <More icon="history" title={`What happened (${s.log.length})`} open><Trail entries={s.log.map((l, i) => ({ id: String(l.id), time: i === 0 ? 'Latest' : 'Earlier', by: l.by, who: l.who, text: l.text }))} /></More>}
-
-      {ask?.kind === 'back' && <ReasonDialog open title="Send this back?" legend="Why?" options={BACK_REASONS} submit="Send back" onClose={() => setAsk(null)} onSubmit={(why, note) => { settle(sendBack(s, ask.request.id, 'You', [why, note].filter(Boolean).join('. ')), ask.request, 'Sent back with your reason.'); setAsk(null); }} />}
-      {(ask?.kind === 'stop' || ask?.kind === 'all') && <ReasonDialog open danger title={ask.kind === 'all' ? 'Stop every agent?' : `Stop ${ask.agent.name}?`} icon="stop" tone="stopped" intro={<p>Work in progress is kept. Starting again takes a second person.</p>} legend="Why?" options={STOP_REASONS} submit={ask.kind === 'all' ? 'Stop all' : 'Stop it'} onClose={() => setAsk(null)} onSubmit={(why, note) => { const text = [why, note].filter(Boolean).join('. '); if (ask.kind === 'all') change(stopAll(s, 'You', text), 'Every agent is stopped.', 'stopped'); else change(stop(s, ask.agent.id, 'You', text), `${ask.agent.name} is stopped.`, 'stopped'); setAsk(null); }} />}
-    </div>
-  );
+function Lost() {
+  usePageTitle('Agent Supervision', 'Page not found');
+  return <div className="stack"><h1>That page isn’t here</h1><p>The link may be old. <a href="#/">See what’s waiting</a></p></div>;
 }
 
 export function App() {
+  const [s, set] = useState<State>(START);
+  const route = useRoute();
+  const at = route.split('/')[0] ?? '';
+  const n = onDuty(s) === 'You' ? needsYou(s) : 0;
   return (
     <Shell
       name="Agent Supervision" slug="agent-supervision-console"
-      purpose="A proof of concept: one screen where a person can see what several AI agents are doing, approve what matters and stop them. It is built almost entirely from the shared component library."
-      tryThis={['Approve the refill, and notice that it doesn’t offer Undo.', 'Stop Letter drafts, then try to approve its letter.', 'Restart it. You can’t do that alone.']}
-      limits={['This is a proof of concept with one screen.', 'The agents are written in advance. Nothing is running or being sent.', 'It has no sign-in, so it can’t tell who is allowed to approve a refill. “You” and “Dana” are only names.']}
+      purpose="One supervisor looks after four AI agents through a shift: answers what they ask, stops them when something looks wrong, and hands the open work to the next person."
+      tryThis={['Read all five requests before you approve anything. One doesn’t match its record, and one is wrong in a way no rule here can catch.', 'Stop Letter drafts, then try to start it again on your own.', 'Hand the shift to Dana, and see what they have to read first.']}
+      limits={['The agents, requests and times are written in advance. Nothing is running or being sent.', 'There is no sign-in. “You”, “Dana” and “Dr. Osei” are only names, and you play all three.', 'It has not been tested with people who supervise AI agents.']}
+      nav={[
+        { href: '#/', label: 'Waiting', icon: 'inbox', current: at === '' || at === 'request', ...(n > 0 ? { count: n } : {}) },
+        { href: '#/agents', label: 'Agents', icon: 'agents', current: at === 'agents' || at === 'agent' },
+        { href: '#/history', label: 'History', icon: 'history', current: at === 'history' },
+        { href: '#/handover', label: 'Handover', icon: 'handoff', current: at === 'handover' },
+      ]}
     >
-      <Console />
+      <Console s={s} set={set} route={route} />
     </Shell>
   );
 }
