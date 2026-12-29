@@ -137,9 +137,12 @@ export function Waiting({ s, moves, picked }: { s: State; moves: Moves; picked: 
 
   return (
     <div className="stack stack--l">
-      <header className="row row--between">
+      <header className="row row--between board" data-theme="dark">
         <div className="intro"><h1>What needs an answer, soonest first</h1><p>{intro(s)}</p></div>
         <StopAll s={s} moves={moves} />
+        <ul className="crew" aria-label="Agents on this shift">
+          {s.agents.map((a) => { const off = a.status.is === 'stopped'; return <li key={a.id} data-tone={off ? 'stopped' : 'supported'}><Icon name={a.icon} /><span><strong>{a.name}</strong><span className="small"><Icon name={off ? 'stopped' : 'running'} size="s" />{off ? 'Stopped' : 'Running'}</span></span></li>; })}
+        </ul>
       </header>
       {stopped.length > 0 && (
         <div className="alert" data-tone="stopped"><Icon name="stopped" /><p>{stopped.length === s.agents.length ? 'Every agent is' : `${names(stopped.map((a) => a.name))} ${stopped.length === 1 ? 'is' : 'are'}`} stopped. <a href="#/handover">See everything to do by hand</a></p></div>

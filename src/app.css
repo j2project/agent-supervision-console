@@ -54,3 +54,21 @@
 .tally .j-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 .found { min-block-size: var(--target); }
 .item { padding: 0.7rem 0.9rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-raised); }
+
+/* This app's opening band is dark in both themes, so the tint has one value. The teal in it is a status, and turns red when an agent stops. */
+:root { --app-tint: var(--p-navy-975); }
+/* High contrast mode picks the text colors, so the tint has to follow. */
+@media (forced-colors: active) { :root { --app-tint: Canvas; } }
+/* The first screen opens like a control room: dark in both themes, with every agent's status in view */
+/* The band reaches both edges of the window. A border image does that without making the page scroll sideways. */
+.board { margin-block-start: calc(-1 * clamp(1.25rem, 0.9rem + 1.4vw, 2.25rem)); padding-block: clamp(1.25rem, 0.9rem + 1vw, 1.75rem); background: var(--app-tint); border-image: conic-gradient(var(--app-tint) 0 0) fill 0 / 0 / 0 100vw; }
+.board { --focus-ring: var(--interactive-focus); color: var(--text-primary); }
+.crew { display: none; }
+@media (min-width: 48rem) {
+  .crew { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin-block-start: var(--space-2); }
+  .crew li { display: flex; align-items: baseline; gap: var(--space-2); padding-block-start: var(--space-3); border-block-start: 3px solid var(--tone); }
+  .crew li > .j-icon { align-self: start; color: var(--text-secondary); }
+  .crew li > span { flex: 1; display: grid; min-inline-size: 0; }
+  .crew .small { display: inline-flex; align-items: center; gap: 0.35em; color: var(--tone); font-weight: 600; }
+}
+@media (min-width: 80rem) { .crew li > span { display: flex; align-items: baseline; justify-content: space-between; } }
