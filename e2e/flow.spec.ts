@@ -74,6 +74,25 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+for (const width of [768, 1280, 1440]) {
+  test(`the board says which agent is stopped, beside its own name, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#/agents');
+    await stopLetters(page);
+    await page.getByRole('link', { name: /^Waiting/ }).click();
+    const crew = page.getByRole('list', { name: 'Agents on this shift' });
+    await expect(crew.getByText('Running')).toHaveCount(3);
+    await expect(crew.getByRole('listitem').filter({ hasText: 'Letter drafts' })).toContainText('Stopped');
+    // Sideways, a status has to be nearer to its own name than to the next agent.
+    const wrong = await crew.evaluate((ul) => [...ul.children].flatMap((li) => {
+      const [name, status, next] = [li.querySelector('strong'), li.querySelector('.small'), li.nextElementSibling].map((e) => e?.getBoundingClientRect());
+      if (!name || !status) return ['no name or status'];
+      return next && next.top === li.getBoundingClientRect().top && status.left - name.right >= next.left - status.right ? [li.textContent] : [];
+    }));
+    expect(wrong).toEqual([]);
+  });
+}
+
 test('stopping everything says what is left to do', async ({ page }) => {
   await page.goto('/');
   const crew = page.getByRole('list', { name: 'Agents on this shift' });

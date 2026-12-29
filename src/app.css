@@ -73,4 +73,7 @@
   .crew li > span { flex: 1; display: grid; min-inline-size: 0; }
   .crew .small { display: inline-flex; align-items: center; gap: 0.35em; color: var(--tone); font-weight: 600; }
 }
-@media (min-width: 80rem) { .crew li > span { display: flex; align-items: baseline; justify-content: space-between; } }
+/* The status stays beside its own name. At the far end of the column it read as the next agent's. */
+@media (min-width: 80rem) { .crew li > span { display: flex; align-items: baseline; column-gap: var(--space-3); } }
+/* An icon with a color of its own keeps it in high contrast mode, so it has to follow the text. */
+@media (forced-colors: active) { .crew li > .j-icon { color: inherit; } }
