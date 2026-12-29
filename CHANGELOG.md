@@ -2,6 +2,13 @@
 
 Notable changes to Agent Supervision. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- A board of the agents above the queue, with each one’s status. It needs a tablet or a wider screen.
+- A dark opening band in both themes, with its own colors for light, dark and high contrast mode.
+
 ## [1.0.0] - 2026-12-27
 
 The first full version.

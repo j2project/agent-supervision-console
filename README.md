@@ -4,7 +4,7 @@
 
 One person looks after four AI agents for a shift: answers what they ask, stops them when something looks wrong, and hands the open work to the next person.
 
-**[Try it](https://j2project.github.io/agent-supervision-console/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.0.0.md)
+**[Try it](https://j2project.github.io/agent-supervision-console/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.1.0.md)
 
 ![Five requests, soonest first, beside the one that is open with its record](docs/images/waiting.png)
 

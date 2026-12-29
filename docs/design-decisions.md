@@ -16,3 +16,4 @@ Each row gives the choice, what was turned down, and what the choice gives up.
 | 10 | Undo puts back one decision and touches nothing else | Undo that restores the whole screen | An old Undo could restart a stopped agent | More rules behind a small button |
 | 11 | No charts | A dashboard of totals | The first question is what needs me now | No view of trends |
 | 12 | No loading screens after the first | A pretend wait, to look busy | Nothing here takes time, and a wait should mean something | It feels less like a live system |
+| 13 | A board with each agent’s status opens the first screen | Keeping the status on the Agents page | Whether something is stopped changes how you read the queue | The queue starts a little lower, and a phone has no room for the board |
