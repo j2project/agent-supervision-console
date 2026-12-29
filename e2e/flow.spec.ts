@@ -57,10 +57,13 @@ test('a stopped agent leaves its requests to a person, who closes them once', as
 
 test('stopping everything says what is left to do', async ({ page }) => {
   await page.goto('/');
+  const crew = page.getByRole('list', { name: 'Agents on this shift' });
+  await expect(crew.getByText('Running')).toHaveCount(4);
   await button(page, 'Stop all').click();
   await page.getByRole('radio', { name: 'I’m not sure, and it should wait' }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Stop all' }).click();
   await expect(page.getByText('Five requests need someone to act by hand.')).toBeVisible();
+  await expect(crew.getByText('Stopped')).toHaveCount(4);
   await expect(button(page, 'Stop all')).toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('link', { name: 'See everything to do by hand' }).click();
   await expect(page.getByRole('heading', { name: 'Stopped agents' })).toBeVisible();
