@@ -55,6 +55,25 @@ test('a stopped agent leaves its requests to a person, who closes them once', as
   await expect(page.getByText('What was done: Lee mailed all 212')).toBeVisible();
 });
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`the opening band stands out from the page, ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('j2pro-theme', t), theme);
+    await page.goto('/');
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    const ratio = await page.evaluate(() => {
+      const light = (el: Element) => {
+        const [r = 0, g = 0, b = 0] = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).map((v) => { const c = Number(v) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const band = document.querySelector('.board');
+      if (!band) return 0;
+      const [low = 0, high = 0] = [light(band), light(document.body)].sort((a, b) => a - b);
+      return (high + 0.05) / (low + 0.05);
+    });
+    expect(ratio).toBeGreaterThan(1.15);
+  });
+}
+
 test('stopping everything says what is left to do', async ({ page }) => {
   await page.goto('/');
   const crew = page.getByRole('list', { name: 'Agents on this shift' });
