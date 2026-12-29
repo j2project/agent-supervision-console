@@ -1,6 +1,6 @@
 # Technical specification: Agent Supervision
 
-Version 1.0.0. A prototype on made-up data. Not for clinical use.
+Version 1.1.0. A prototype on made-up data. Not for clinical use.
 
 ## 1. Purpose and scope
 
@@ -30,6 +30,8 @@ Show how one person can stay in charge of several AI agents through a shift, and
 | A14 | Leave the shift with one person until the next one accepts | Unit test |
 | A15 | Only add to the history, and let people search it | Unit and browser tests |
 | A16 | Meet WCAG 2.2 AA in automated checks, light and dark, from 320 to 1440 px | Browser tests with axe |
+| A17 | Show on the first screen, from 768 px up, whether each agent is running or stopped | Browser test |
+| A18 | Keep the opening band visible against the page in light and dark | Browser tests |
 
 ## 3. How it’s built
 
