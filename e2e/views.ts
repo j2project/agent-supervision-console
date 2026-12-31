@@ -21,6 +21,14 @@ export async function sendBack(page: Page) {
   await page.getByRole('radio', { name: 'It doesn’t match the record' }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
 }
+/** Approves the text to 62 people, then stops the agent that sends it. */
+export async function stopAfterApproving(page: Page) {
+  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await page.goto('/#/agent/visits');
+  await page.getByRole('button', { name: 'Stop Visit reminders' }).click();
+  await page.getByRole('radio', { name: 'It is doing the wrong thing' }).check();
+  await page.getByRole('button', { name: 'Stop it' }).click();
+}
 export const offerShift = (page: Page) =>
   page.getByRole('button', { name: 'Offer the shift to Dana' }).click();
 export async function takeShift(page: Page) {
@@ -50,6 +58,11 @@ export const VIEWS: readonly View[] = [
       await askRestart(page);
       await page.getByRole('button', { name: /Answer as Dana/ }).click();
     },
+  },
+  {
+    name: 'One agent, something to check',
+    path: '/#/request/closing',
+    go: stopAfterApproving,
   },
   { name: 'History', path: '/#/history' },
   {

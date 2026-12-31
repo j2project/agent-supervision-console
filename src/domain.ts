@@ -84,6 +84,8 @@ export interface State {
   requests: readonly Request[];
   decided: Readonly<Record<string, Decision>>;
   passed: Readonly<Record<string, Person>>;
+  /** Approvals that a stop left in doubt. Due until a person says they checked: a restart doesn't answer it. */
+  check: Readonly<Record<string, 'due' | 'done'>>;
   shift: Shift;
   /** Newest first. Entries are only ever added. */
   log: readonly Entry[];
@@ -238,7 +240,11 @@ export function takeBack(s: State, id: string, who: Person): State {
   const before = d.how === 'byHand' ? d.was : undefined;
   return write(
     s,
-    { decided: before ? { ...s.decided, [id]: before } : without(s.decided, id) },
+    {
+      decided: before ? { ...s.decided, [id]: before } : without(s.decided, id),
+      // A yes that was taken back never went out, so there is nothing left to check.
+      check: without(s.check, id),
+    },
     { who, agent: r.agent, kind: 'decision', text: `Took back a decision: ${r.wants}` },
   );
 }
@@ -246,9 +252,15 @@ export function takeBack(s: State, id: string, who: Person): State {
 export function stop(s: State, id: string, who: Person, why: string): State {
   const a = agentOf(s, id);
   if (!a || a.status.is === 'stopped' || !why.trim()) return s;
+  const doubt = s.requests.filter(
+    (r) => r.agent === id && s.decided[r.id]?.how === 'approved' && !s.check[r.id],
+  );
   return write(
     s,
-    { agents: setStatus(s, id, { is: 'stopped', by: who, why, at: s.now }) },
+    {
+      agents: setStatus(s, id, { is: 'stopped', by: who, why, at: s.now }),
+      check: { ...s.check, ...Object.fromEntries(doubt.map((r) => [r.id, 'due' as const])) },
+    },
     { who, agent: id, kind: 'stop', text: `Stopped ${a.name}. Reason: ${why}` },
   );
 }
@@ -299,9 +311,28 @@ export function answerRestart(s: State, id: string, who: Person, yes: boolean): 
 
 /** Approved before the agent stopped. Whether it went out is exactly what a stop makes uncertain. */
 export const unsure = (s: State, agent: string) =>
-  agentOf(s, agent)?.status.is === 'stopped'
-    ? s.requests.filter((r) => r.agent === agent && s.decided[r.id]?.how === 'approved')
-    : [];
+  s.requests.filter((r) => r.agent === agent && s.check[r.id] === 'due');
+
+function setCheck(
+  s: State,
+  id: string,
+  who: Person,
+  from: 'due' | 'done',
+  to: 'due' | 'done',
+  words: string,
+): State {
+  const r = s.requests.find((x) => x.id === id);
+  if (!r || s.check[id] !== from || who !== onDuty(s)) return s;
+  return write(
+    s,
+    { check: { ...s.check, [id]: to } },
+    { who, agent: r.agent, kind: 'decision', text: `${words}: ${r.wants}` },
+  );
+}
+export const markChecked = (s: State, id: string, who: Person) =>
+  setCheck(s, id, who, 'due', 'done', 'Checked whether it went out');
+export const unmarkChecked = (s: State, id: string, who: Person) =>
+  setCheck(s, id, who, 'done', 'due', 'Still to check');
 
 export interface OpenItem {
   id: string;
@@ -332,7 +363,8 @@ export function openItems(s: State): readonly OpenItem[] {
         id: `check-${r.id}`,
         kind: 'check',
         title: r.wants,
-        detail: 'Approved before the agent stopped. Find out whether it went out.',
+        detail:
+          'Approved before the agent stopped. Find out whether it went out, then mark it on the agent’s page.',
       })),
     ...queue(s).map((r): OpenItem => {
       const at = standing(s, r),

@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { askRestart, offerShift, sendBack, stopLetters, takeShift } from './views';
+import {
+  askRestart,
+  offerShift,
+  sendBack,
+  stopAfterApproving,
+  stopLetters,
+  takeShift,
+} from './views';
 
 const news = (page: Page) => page.getByRole('region', { name: 'Notifications' });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
@@ -299,4 +306,24 @@ test('on a phone, a request opens as its own page and returns to the list', asyn
 test('an old link says so', async ({ page }) => {
   await page.goto('/#/request/nothing');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('That page isn’t here');
+});
+
+test('what a stop left in doubt stays after the restart, until it’s marked checked', async ({
+  page,
+}) => {
+  await page.goto('/#/request/closing');
+  await stopAfterApproving(page);
+  const doubt = page.getByRole('heading', { name: 'Check whether it went out' });
+  await expect(doubt).toBeVisible();
+  await button(page, 'Ask to restart Visit reminders').click();
+  await page.getByLabel('What was fixed?').fill('The day in the text');
+  await button(page, 'Ask Dana').click();
+  await button(page, /Answer as Dana/).click();
+  await button(page, 'Agree to restart').click();
+  await expect(button(page, 'Stop Visit reminders')).toBeVisible();
+  await expect(doubt).toBeVisible();
+  await button(page, /^Mark as checked/).click();
+  await expect(doubt).toHaveCount(0);
+  await news(page).getByRole('button', { name: 'Undo' }).click();
+  await expect(doubt).toBeVisible();
 });

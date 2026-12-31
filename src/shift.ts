@@ -61,6 +61,7 @@ export const START: State = {
   shift: { is: 'on', who: 'You' },
   decided: {},
   passed: {},
+  check: {},
   log: earlier
     .map(([minute, who, agent, kind, text], i) => ({
       id: i + 1,

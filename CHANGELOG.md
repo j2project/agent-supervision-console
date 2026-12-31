@@ -2,6 +2,12 @@
 
 Notable changes to Agent Supervision. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- “Check whether it went out” now stays after a restart, until the person on shift marks it as checked. Marking it can be undone.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added
