@@ -1,6 +1,6 @@
 # Technical specification: Agent Supervision
 
-Version 1.1.0. A prototype on made-up data. Not for clinical use.
+Version 1.2.0. A prototype on made-up data. Not for clinical use.
 
 ## 1. Purpose and scope
 
@@ -21,17 +21,20 @@ Show how one person can stay in charge of several AI agents through a shift, and
 | A5 | Refuse any approval when a dose differs from the record, and let a prescriber be asked which is right | Unit and browser tests |
 | A6 | Sort requests by when an answer is needed | Unit and browser tests |
 | A7 | Keep a request open after it’s held or sent back, until someone says what was done | Unit and browser tests |
-| A8 | Close work done by hand for good, so a restarted agent can’t repeat it | Unit test |
+| A8 | Keep work done by hand closed when its agent starts again, so nothing happens twice | Unit test |
 | A9 | Say before a yes that it can’t be undone, and offer no Undo afterwards | Unit and browser tests |
 | A10 | Bring a passed-on refill back to the supervisor when its time is close | Unit test |
 | A11 | List what was approved before an agent was stopped, so someone checks whether it went out | Unit test |
 | A12 | Build the handover from the current state, and need every item ticked | Unit and browser tests |
-| A13 | Refuse a handover if anything changed after it was offered | Unit and browser tests |
+| A13 | Refuse a handover if anything changed after it was offered, also inside an item, and have the changed item read again | Unit and browser tests |
 | A14 | Leave the shift with one person until the next one accepts | Unit test |
 | A15 | Only add to the history, and let people search it | Unit and browser tests |
-| A16 | Meet WCAG 2.2 AA in automated checks, light and dark, from 320 to 1440 px | Browser tests with axe |
+| A16 | Meet WCAG 2.2 AA in automated checks, light and dark, on a phone and a laptop, and fit 320 to 1440 px | Browser tests with axe |
 | A17 | Show on the first screen, from 768 px up, whether each agent is running or stopped | Browser test |
 | A18 | Keep the opening band visible against the page in light and dark | Browser tests |
+| A19 | Close a question for good when someone leaves its page | Browser test |
+| A20 | Take a passed-on refill back even after its agent was stopped | Unit test |
+| A21 | Say where a request went when a decision is taken back | Browser test |
 
 ## 3. How it’s built
 
