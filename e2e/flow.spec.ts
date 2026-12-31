@@ -101,8 +101,7 @@ for (const width of [768, 1280, 1440]) {
           li.nextElementSibling,
         ].map((e) => e?.getBoundingClientRect());
         if (!name || !status) return ['no name or status'];
-        return next &&
-          next.top === li.getBoundingClientRect().top &&
+        return next?.top === li.getBoundingClientRect().top &&
           status.left - name.right >= next.left - status.right
           ? [li.textContent]
           : [];

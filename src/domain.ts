@@ -166,8 +166,7 @@ const decide = (s: State, r: Request, d: Decision, text: string) =>
 /** The supervisor hands a refill to someone who may approve it. A mismatch goes as a question, and still can't be approved. */
 export function pass(s: State, id: string, who: Person, to: Person): State {
   const r = requestOf(s, id, 'waiting');
-  if (!r || r.approver !== 'prescriber' || PEOPLE[to] !== 'prescriber' || who !== onDuty(s))
-    return s;
+  if (r?.approver !== 'prescriber' || PEOPLE[to] !== 'prescriber' || who !== onDuty(s)) return s;
   return write(
     s,
     { passed: { ...s.passed, [id]: to } },
@@ -259,8 +258,7 @@ export const stopAll = (s: State, who: Person, why: string) =>
 export function askRestart(s: State, id: string, who: Person, fixed: string): State {
   const a = agentOf(s, id);
   if (
-    !a ||
-    a.status.is !== 'stopped' ||
+    a?.status.is !== 'stopped' ||
     a.status.restart ||
     PEOPLE[who] !== 'supervisor' ||
     !fixed.trim()
@@ -282,8 +280,7 @@ export function askRestart(s: State, id: string, who: Person, fixed: string): St
 export function answerRestart(s: State, id: string, who: Person, yes: boolean): State {
   const a = agentOf(s, id);
   if (
-    !a ||
-    a.status.is !== 'stopped' ||
+    a?.status.is !== 'stopped' ||
     !a.status.restart ||
     a.status.restart.by === who ||
     PEOPLE[who] !== 'supervisor'

@@ -126,7 +126,7 @@ describe('refills', () => {
   it('can’t be approved by a prescriber nobody passed it to', () =>
     expect(approve(START, 'tomas', 'Dr. Osei')).toBe(START));
   it('go out once the prescriber says yes', () =>
-    expect(approve(passed, 'tomas', 'Dr. Osei').decided['tomas']).toEqual({
+    expect(approve(passed, 'tomas', 'Dr. Osei').decided.tomas).toEqual({
       how: 'approved',
       by: 'Dr. Osei',
     }));
