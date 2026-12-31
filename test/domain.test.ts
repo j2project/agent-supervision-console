@@ -10,6 +10,7 @@ import {
   clock,
   doneByHand,
   find,
+  markChecked,
   needsYou,
   offer,
   onDuty,
@@ -24,6 +25,7 @@ import {
   stopAll,
   take,
   takeBack,
+  unmarkChecked,
   unpass,
   unsure,
   waiting,
@@ -359,5 +361,42 @@ describe('the made-up shift', () => {
   it('compares a detail only with a limit the agent really has', () => {
     for (const r of START.requests)
       if (r.compare) expect(agentOf(START, r.agent)?.limits.never).toContain(r.compare.limit);
+  });
+});
+
+describe('checking what a stop left in doubt', () => {
+  const stopVisits = (s: State) => stop(s, 'visits', 'You', 'Wrong day');
+  const doubt = stopVisits(approve(START, 'closing', 'You'));
+  const again = (s: State) =>
+    answerRestart(askRestart(s, 'visits', 'You', 'Right day now'), 'visits', 'Dana', true);
+  const listed = (s: State) => openItems(s).filter((i) => i.kind === 'check').length;
+
+  it('stays listed after a restart, until someone says they checked', () => {
+    const s = again(doubt);
+    expect(status(s, 'visits')?.is).toBe('running');
+    expect(ids(unsure(s, 'visits'))).toEqual(['closing']);
+    expect(listed(s)).toBe(1);
+  });
+  it('is closed by the person on shift, and the history says so', () => {
+    const s = markChecked(doubt, 'closing', 'You');
+    expect(unsure(s, 'visits')).toEqual([]);
+    expect(listed(s)).toBe(0);
+    expect(s.log[0]?.text).toBe(`Checked whether it went out: ${request('closing').wants}`);
+    expect(markChecked(doubt, 'closing', 'Dana')).toBe(doubt);
+    expect(markChecked(s, 'closing', 'You')).toBe(s);
+  });
+  it('comes back with Undo, and stays closed through a second stop', () => {
+    const done = markChecked(doubt, 'closing', 'You');
+    expect(ids(unsure(unmarkChecked(done, 'closing', 'You'), 'visits'))).toEqual(['closing']);
+    expect(unmarkChecked(done, 'closing', 'Dana')).toBe(done);
+    expect(unsure(stopVisits(again(done)), 'visits')).toEqual([]);
+  });
+  it('drops the question when the approval itself is taken back', () => {
+    // A letter approval can be taken back until the post goes. A sent text can't.
+    const letters = stop(approve(START, 'address', 'You'), 'letters', 'You', 'Wrong address');
+    expect(ids(unsure(letters, 'letters'))).toEqual(['address']);
+    const s = takeBack(letters, 'address', 'You');
+    expect(s).not.toBe(letters);
+    expect(unsure(s, 'letters')).toEqual([]);
   });
 });

@@ -24,7 +24,7 @@ Show how one person can stay in charge of several AI agents through a shift, and
 | A8 | Keep work done by hand closed when its agent starts again, so nothing happens twice | Unit test |
 | A9 | Say before a yes that it can’t be undone, and offer no Undo afterwards | Unit and browser tests |
 | A10 | Bring a passed-on refill back to the supervisor when its time is close | Unit test |
-| A11 | List what was approved before an agent was stopped, so someone checks whether it went out | Unit test |
+| A11 | List what was approved before an agent was stopped, until the person on shift marks it checked. A restart doesn’t clear it | Unit test |
 | A12 | Build the handover from the current state, and need every item ticked | Unit and browser tests |
 | A13 | Refuse a handover if anything changed after it was offered, also inside an item, and have the changed item read again | Unit and browser tests |
 | A14 | Leave the shift with one person until the next one accepts | Unit test |

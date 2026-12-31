@@ -16,6 +16,7 @@ import {
   approve,
   askRestart,
   doneByHand,
+  markChecked,
   needsYou,
   offer,
   onDuty,
@@ -28,6 +29,7 @@ import {
   stopAll,
   take,
   takeBack,
+  unmarkChecked,
   unpass,
   withdraw,
 } from './domain';
@@ -140,6 +142,15 @@ function Console({
     },
     answer: (request) => open({ kind: 'answer', request }),
     byHand: (request) => open({ kind: 'byHand', request }),
+    checked: (r) => {
+      if (!did((x) => markChecked(x, r.id, 'You'))) return;
+      clear();
+      notify({
+        tone: 'supported',
+        text: 'Marked as checked.',
+        undo: undo((x) => unmarkChecked(x, r.id, 'You')),
+      });
+    },
     takeBack: (r) => {
       const after = takeBack(s, r.id, 'You');
       if (!did((x) => takeBack(x, r.id, 'You'))) return;

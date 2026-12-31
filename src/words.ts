@@ -67,4 +67,5 @@ export interface Moves {
   answer: (r: Request) => void;
   byHand: (r: Request) => void;
   takeBack: (r: Request) => void;
+  checked: (r: Request) => void;
 }

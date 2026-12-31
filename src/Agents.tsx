@@ -205,9 +205,20 @@ export function AgentPage({ s, a, moves }: { s: State; a: Agent; moves: Moves })
             <Heading level={2} icon="search" tone="check" sub="Approved before the stop">
               Check whether it went out
             </Heading>
-            <ul className="plain-list">
+            <ul className="stack stack--s">
               {check.map((r) => (
-                <li key={r.id}>{r.wants}</li>
+                <li key={r.id} className="row row--between">
+                  <span>{r.wants}</span>
+                  <Button
+                    icon="check"
+                    aria-label={`Mark as checked: ${r.wants}`}
+                    tip="Use this once you know. If it didn’t go out, make sure someone sends it"
+                    blocked={onDuty(s) !== 'You' && `${onDuty(s)} has the shift`}
+                    onClick={() => moves.checked(r)}
+                  >
+                    Mark as checked
+                  </Button>
+                </li>
               ))}
             </ul>
           </div>
