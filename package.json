@@ -1,6 +1,6 @@
 {
   "name": "agent-supervision-console",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "One person looks after four healthcare AI agents through a shift: answers them, stops them, and hands the open work to the next person.",

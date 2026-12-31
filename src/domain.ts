@@ -64,7 +64,7 @@ export type Decision = { by: Person } & (
 );
 export type Shift =
   | { is: 'on'; who: Person }
-  | { is: 'offered'; who: Person; to: Person; items: readonly string[]; note: string }
+  | { is: 'offered'; who: Person; to: Person; items: readonly OpenItem[]; note: string }
   | { is: 'taken'; who: Person; from: Person; read: number; note: string };
 
 export type Kind = 'work' | 'decision' | 'stop' | 'shift';
@@ -182,8 +182,9 @@ export function pass(s: State, id: string, who: Person, to: Person): State {
 }
 
 export function unpass(s: State, id: string, who: Person): State {
-  const r = requestOf(s, id, 'passed');
-  if (!r || who !== onDuty(s)) return s;
+  // The agent may have been stopped since. The question is still with the prescriber, so it can still be taken back.
+  const r = requestOf(s, id, 'passed', 'held');
+  if (!r || !s.passed[id] || who !== onDuty(s)) return s;
   return write(
     s,
     { passed: without(s.passed, id) },
@@ -368,11 +369,13 @@ export function openItems(s: State): readonly OpenItem[] {
   ];
 }
 
-const same = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((x) => b.includes(x));
+const alike = (a: OpenItem, b: OpenItem) =>
+  a.id === b.id && a.title === b.title && a.detail === b.detail;
+const same = (a: readonly OpenItem[], b: readonly OpenItem[]) =>
+  a.length === b.length && a.every((x) => b.some((y) => alike(x, y)));
 
 export function offer(s: State, who: Person, to: Person, note: string): State {
-  const items = openItems(s).map((i) => i.id);
+  const items = openItems(s);
   if (s.shift.is !== 'on' || who !== onDuty(s) || to === who || PEOPLE[to] !== 'supervisor')
     return s;
   return write(
@@ -389,11 +392,14 @@ export function offer(s: State, who: Person, to: Person, note: string): State {
 
 /** True when something changed after the handover was written. */
 export const outOfDate = (s: State) =>
-  s.shift.is === 'offered' &&
-  !same(
-    s.shift.items,
-    openItems(s).map((i) => i.id),
-  );
+  s.shift.is === 'offered' && !same(s.shift.items, openItems(s));
+/** Items that say something else now than when they were offered. Whoever ticked one has to read it again. */
+export const rewritten = (s: State): readonly string[] =>
+  s.shift.is === 'offered'
+    ? s.shift.items
+        .filter((old) => openItems(s).some((now) => now.id === old.id && !alike(old, now)))
+        .map((i) => i.id)
+    : [];
 
 export function withdraw(s: State, who: Person): State {
   if (s.shift.is !== 'offered' || who !== onDuty(s)) return s;
@@ -410,7 +416,7 @@ export function take(s: State, who: Person, read: readonly string[]): State {
     s.shift.is !== 'offered' ||
     s.shift.to !== who ||
     outOfDate(s) ||
-    !s.shift.items.every((i) => read.includes(i))
+    !s.shift.items.every((i) => read.includes(i.id))
   )
     return s;
   return write(

@@ -21,7 +21,9 @@ import {
   onDuty,
   pass,
   problem,
+  rewritten,
   sendBack,
+  standing,
   stop,
   stopAll,
   take,
@@ -62,6 +64,7 @@ function Console({
   // A question belongs to the page it was asked on. Going back in the browser closes it.
   const [asked, setAsked] = useState<{ ask: Ask; on: string } | null>(null);
   const ask = asked?.on === route ? asked.ask : null;
+  if (asked && !ask) setAsked(null);
   const [note, setNote] = useState('');
   const [read, setRead] = useState<readonly string[]>([]);
   const notify = useNotify(),
@@ -74,6 +77,12 @@ function Console({
   useFreshPage(wide && screen === 'request' ? '' : route);
   const open = (a: Ask) => setAsked({ ask: a, on: route });
   const close = () => setAsked(null);
+  /** The rules can refuse. Then nothing changes, and no message may say that it did. */
+  const did = (change: (s: State) => State) => {
+    if (change(s) === s) return false;
+    set(change);
+    return true;
+  };
   const undo = (change: (s: State) => State) => () => {
     set(change);
     afterUndo();
@@ -91,7 +100,7 @@ function Console({
     text: string,
     undoable: boolean,
   ) => {
-    set(next);
+    if (!did(next)) return;
     clear();
     notify({
       tone: undoable ? 'person' : 'supported',
@@ -115,7 +124,7 @@ function Console({
       ),
     back: (request) => open({ kind: 'back', request, who: 'You' }),
     pass: (r) => {
-      set((x) => pass(x, r.id, 'You', 'Dr. Osei'));
+      if (!did((x) => pass(x, r.id, 'You', 'Dr. Osei'))) return;
       clear();
       notify({
         tone: 'person',
@@ -125,38 +134,46 @@ function Console({
       });
     },
     unpass: (r) => {
-      set((x) => unpass(x, r.id, 'You'));
+      if (!did((x) => unpass(x, r.id, 'You'))) return;
       clear();
       notify({ tone: 'person', icon: 'undo', text: 'Taken back from Dr. Osei.' });
     },
     answer: (request) => open({ kind: 'answer', request }),
     byHand: (request) => open({ kind: 'byHand', request }),
     takeBack: (r) => {
-      set((x) => takeBack(x, r.id, 'You'));
+      const after = takeBack(s, r.id, 'You');
+      if (!did((x) => takeBack(x, r.id, 'You'))) return;
       clear();
-      notify({ tone: 'person', icon: 'undo', text: 'It’s back on your list.' });
+      notify({
+        tone: 'person',
+        icon: 'undo',
+        text:
+          standing(after, r) === 'passed'
+            ? `It’s with ${after.passed[r.id]} again.`
+            : 'It’s back on your list.',
+      });
     },
   };
   // Stops and restarts never offer Undo, because that would let one person restart an agent.
   const answers: Answers = {
     close,
     stop: (a, why) => {
-      set((x) => (a ? stop(x, a.id, 'You', why) : stopAll(x, 'You', why)));
-      notify({ tone: 'stopped', text: a ? `${a.name} is stopped.` : 'Every agent is stopped.' });
+      if (did((x) => (a ? stop(x, a.id, 'You', why) : stopAll(x, 'You', why))))
+        notify({ tone: 'stopped', text: a ? `${a.name} is stopped.` : 'Every agent is stopped.' });
       close();
     },
     restart: (a, fixed) => {
-      set((x) => askRestart(x, a.id, 'You', fixed));
-      notify({ tone: 'person', text: 'Dana has been asked to agree.' });
+      if (did((x) => askRestart(x, a.id, 'You', fixed)))
+        notify({ tone: 'person', text: 'Dana has been asked to agree.' });
       close();
     },
     agree: (a, yes) => {
-      set((x) => answerRestart(x, a.id, 'Dana', yes));
-      notify(
-        yes
-          ? { tone: 'supported', text: `Dana agreed. ${a.name} is running.` }
-          : { tone: 'stopped', text: `Dana said not yet. ${a.name} stays stopped.` },
-      );
+      if (did((x) => answerRestart(x, a.id, 'Dana', yes)))
+        notify(
+          yes
+            ? { tone: 'supported', text: `Dana agreed. ${a.name} is running.` }
+            : { tone: 'stopped', text: `Dana said not yet. ${a.name} stays stopped.` },
+        );
       close();
     },
     back: (r, who, why) => {
@@ -166,7 +183,7 @@ function Console({
         (x) => sendBack(x, r.id, who, why),
         who === 'You'
           ? 'Sent back. It stays on your list until it’s done.'
-          : `${who} sent it back. It’s on your list to finish.`,
+          : `${who} sent it back. It’s on ${onDuty(s) === 'You' ? 'your' : `${onDuty(s)}’s`} list to finish.`,
         true,
       );
       close();
@@ -218,6 +235,8 @@ function Console({
             top();
           },
           again: () => {
+            const again = rewritten(s);
+            setRead((all) => all.filter((i) => !again.includes(i)));
             clear();
             set((x) => offer(withdraw(x, 'You'), 'You', 'Dana', note));
             notify({

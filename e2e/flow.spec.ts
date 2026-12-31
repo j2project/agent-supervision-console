@@ -190,6 +190,53 @@ test('going back in the browser closes a question', async ({ page }) => {
   );
 });
 
+test('a question that was left behind doesn’t come back', async ({ page }) => {
+  await page.goto('/#/agents');
+  await page.getByRole('link', { name: 'Limits and recent work: Letter drafts' }).click();
+  await button(page, 'Stop Letter drafts').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Letter drafts');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('an item that changed has to be read again', async ({ page }) => {
+  await page.goto('/#/request/ben');
+  await sendBack(page);
+  await page.getByRole('link', { name: 'Handover' }).click();
+  await offerShift(page);
+  const ben = page.getByRole('checkbox', { name: /Ben K/ });
+  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  // The same request goes back a second time, for another reason.
+  await page.getByRole('link', { name: /^Waiting/ }).click();
+  await page.getByRole('link', { name: /Ben K/ }).click();
+  await button(page, 'Look at it again').click();
+  await expect(news(page)).toContainText('It’s back on your list.');
+  await button(page, 'Send back').click();
+  await page.getByRole('radio', { name: 'A person should do this one' }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
+  await page.getByRole('link', { name: 'Handover' }).click();
+  await expect(button(page, 'Take the shift as Dana')).toHaveAttribute('aria-disabled', 'true');
+  await button(page, 'Offer it again').click();
+  await expect(ben).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Tomas R/ })).toBeChecked();
+});
+
+test('taking a decision back says where the request went', async ({ page }) => {
+  await page.goto('/#/request/tomas');
+  await button(page, 'Pass to Dr. Osei').click();
+  await button(page, 'Answer as Dr. Osei').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
+  await page.getByRole('radio', { name: 'I need more information' }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
+  await expect(news(page)).toContainText('It’s on your list to finish.');
+  await page.getByRole('link', { name: /Tomas R/ }).click();
+  await button(page, 'Look at it again').click();
+  await expect(news(page)).toContainText('It’s with Dr. Osei again.');
+});
+
 test('the history can be searched and filtered', async ({ page }) => {
   await page.goto('/#/history/refills');
   await expect(page.getByLabel('Agent', { exact: true })).toHaveValue('refills');
