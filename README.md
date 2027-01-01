@@ -2,6 +2,8 @@
 
 # Agent Supervision
 
+[![Check and publish](https://github.com/j2project/agent-supervision-console/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/j2project/agent-supervision-console/actions/workflows/check.yml)
+
 One person looks after four AI agents for a shift: answers what they ask, stops them when something looks wrong, and hands the open work to the next person.
 
 **[Try it](https://j2project.github.io/agent-supervision-console/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.2.0.md)
@@ -45,7 +47,7 @@ At the end of the shift, code writes the handover from what is still open. The n
 You need Node 22 or newer. There’s no account to create and no key to add.
 
 ```console
-npm install
+npm ci
 npm run dev
 ```
 
